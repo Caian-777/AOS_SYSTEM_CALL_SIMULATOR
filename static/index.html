@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Call Simulator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>System Call Simulator</h1>
+        <p>A Web UI to visualize interactions between User Programs and the Operating System</p>
+    </header>
+
+    <div class="main-container">
+        <!-- USER SPACE -->
+        <div class="space-panel user-space">
+            <h2>User Space</h2>
+            <p class="subtitle">Where your application code runs.</p>
+            
+            <div class="syscall-panels">
+                
+                <!-- OPEN Call -->
+                <div class="syscall-card" id="card-open">
+                    <h3>open()</h3>
+                    <div class="form-group">
+                        <label for="open-filename">Filename:</label>
+                        <input type="text" id="open-filename" value="hello.txt">
+                    </div>
+                    <div class="form-group">
+                        <label for="open-mode">Mode:</label>
+                        <select id="open-mode">
+                            <option value="r">Read (r)</option>
+                            <option value="w">Write (w)</option>
+                            <option value="a">Append (a)</option>
+                        </select>
+                    </div>
+                    <button onclick="syscall_open()">Call open()</button>
+                    <div class="result" id="res-open"></div>
+                </div>
+
+                <!-- READ Call -->
+                <div class="syscall-card" id="card-read">
+                    <h3>read()</h3>
+                    <div class="form-group">
+                        <label for="read-fd">File Descriptor (FD):</label>
+                        <input type="number" id="read-fd" placeholder="e.g. 3">
+                    </div>
+                    <div class="form-group">
+                        <label for="read-size">Bytes to Read:</label>
+                        <input type="number" id="read-size" value="100">
+                    </div>
+                    <button onclick="syscall_read()">Call read()</button>
+                    <div class="result" id="res-read"></div>
+                </div>
+
+                <!-- WRITE Call -->
+                <div class="syscall-card" id="card-write">
+                    <h3>write()</h3>
+                    <div class="form-group">
+                        <label for="write-fd">File Descriptor (FD):</label>
+                        <input type="number" id="write-fd" placeholder="e.g. 3">
+                    </div>
+                    <div class="form-group">
+                        <label for="write-data">Data:</label>
+                        <input type="text" id="write-data" placeholder="Text to write...">
+                    </div>
+                    <button onclick="syscall_write()">Call write()</button>
+                    <div class="result" id="res-write"></div>
+                </div>
+
+                <!-- FORK Call -->
+                <div class="syscall-card" id="card-fork">
+                    <h3>fork()</h3>
+                    <p class="desc">Create a new process by duplicating the calling process.</p>
+                    <button onclick="syscall_fork()">Call fork()</button>
+                    <div class="result" id="res-fork"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISUAL FLOW / BOUNDARY -->
+        <div class="boundary">
+            <div class="line"></div>
+            <div class="boundary-label">System Call Interface (Trap)</div>
+            <div id="flow-animation" class="flow-anim"></div>
+        </div>
+
+        <!-- KERNEL SPACE -->
+        <div class="space-panel kernel-space">
+            <h2>Kernel Space</h2>
+            <p class="subtitle">Where the Operating System executes.</p>
+            
+            <div class="kernel-logs-container">
+                <h3>Kernel Logs</h3>
+                <div class="logs-window" id="kernel-logs">
+                    <div class="log-entry system">OS Booted. Waiting for system calls...</div>
+                </div>
+            </div>
+
+            <div class="kernel-state">
+                <div class="state-box">
+                    <h4>Open File Descriptors</h4>
+                    <pre id="state-fds">{}</pre>
+                </div>
+                <div class="state-box">
+                    <h4>File System (Disk)</h4>
+                    <pre id="state-fs">{}</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
