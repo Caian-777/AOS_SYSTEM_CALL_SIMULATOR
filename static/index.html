@@ -17,6 +17,19 @@
         <div class="space-panel user-space">
             <h2>User Space</h2>
             <p class="subtitle">Where your application code runs.</p>
+
+            <!-- USER SPACE BUFFER -->
+            <div class="buffer-panel" id="buffer-panel">
+                <div class="buffer-header">
+                    <span class="buffer-title">📦 User Space Buffer</span>
+                    <button class="clear-btn" onclick="clearBuffer()">Clear</button>
+                </div>
+                <div class="buffer-meta" id="buffer-meta">No data yet. Call read() to populate buffer.</div>
+                <div class="buffer-content" id="buffer-content">
+                    <span class="buffer-empty">— empty —</span>
+                </div>
+                <div class="buffer-stats" id="buffer-stats"></div>
+            </div>
             
             <div class="syscall-panels">
                 

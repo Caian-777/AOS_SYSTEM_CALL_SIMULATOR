@@ -68,6 +68,120 @@ h2 {
     margin-bottom: 20px;
 }
 
+/* ── User Space Buffer Panel ── */
+.buffer-panel {
+    border: 2px solid #3498db;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, #eaf4fd 0%, #f8fbff 100%);
+    position: relative;
+    transition: box-shadow 0.3s;
+}
+
+.buffer-panel.flash {
+    box-shadow: 0 0 16px rgba(52, 152, 219, 0.6);
+    animation: bufferFlash 0.6s ease-out;
+}
+
+@keyframes bufferFlash {
+    0%   { background: #d0eaf9; }
+    100% { background: linear-gradient(135deg, #eaf4fd 0%, #f8fbff 100%); }
+}
+
+.buffer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.buffer-title {
+    font-weight: 700;
+    font-size: 0.95em;
+    color: #2980b9;
+    letter-spacing: 0.3px;
+}
+
+.clear-btn {
+    background: none;
+    border: 1px solid #aac8e8;
+    color: #2980b9;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 0.78em;
+    cursor: pointer;
+    margin-top: 0;
+    font-weight: 600;
+    transition: background 0.2s, color 0.2s;
+}
+
+.clear-btn:hover {
+    background: #3498db;
+    color: white;
+}
+
+.buffer-meta {
+    font-size: 0.8em;
+    color: #7f8c8d;
+    margin-bottom: 8px;
+    font-style: italic;
+}
+
+.buffer-content {
+    background-color: #1e2a35;
+    border-radius: 5px;
+    padding: 10px 14px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.92em;
+    color: #57d9a3;
+    min-height: 40px;
+    word-break: break-all;
+    white-space: pre-wrap;
+    transition: color 0.3s;
+    position: relative;
+}
+
+.buffer-empty {
+    color: #555f6a;
+    font-style: italic;
+}
+
+.buffer-stats {
+    display: flex;
+    gap: 16px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
+.buffer-stat {
+    font-size: 0.78em;
+    background: #d6eaf8;
+    color: #1a5276;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-family: monospace;
+    font-weight: 600;
+}
+
+/* History entries inside the buffer */
+.buffer-history-entry {
+    border-bottom: 1px solid #2a3d4f;
+    padding: 4px 0;
+    margin-bottom: 4px;
+}
+
+.buffer-history-entry:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+
+.buffer-history-label {
+    font-size: 0.75em;
+    color: #7f9aaa;
+    margin-bottom: 2px;
+}
+
 /* User Space styling */
 .syscall-panels {
     display: flex;
