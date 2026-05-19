@@ -5,6 +5,121 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>System Call Simulator</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+        /* --- User Space Buffer: single slot --- */
+        .buffer-panel {
+            border: 1px solid #3498db;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #fafafa;
+        }
+        .buffer-panel h3 {
+            color: #2980b9;
+            font-family: monospace;
+            margin-bottom: 6px;
+        }
+        .buffer-label {
+            font-size: 0.8em;
+            color: #888;
+            margin-bottom: 4px;
+        }
+        .buffer-note {
+            font-size: 0.78em;
+            color: #e67e22;
+            margin-bottom: 8px;
+            font-style: italic;
+        }
+        #buffer-meta {
+            font-size: 0.82em;
+            color: #7f8c8d;
+            margin-bottom: 6px;
+            min-height: 16px;
+        }
+        .buffer-slot {
+            background: #1e1e1e;
+            border-radius: 4px;
+            padding: 14px 16px;
+            min-height: 48px;
+            font-family: 'Courier New', monospace;
+            font-size: 1em;
+            display: flex;
+            align-items: center;
+        }
+        .buffer-data {
+            color: #2ecc71;
+        }
+        .empty-label {
+            color: #555;
+            font-style: italic;
+        }
+        #buffer-stats {
+            margin-top: 8px;
+            display: flex;
+            gap: 8px;
+        }
+        .stat-badge {
+            background: #2c3e50;
+            color: #bdc3c7;
+            border-radius: 3px;
+            padding: 2px 8px;
+            font-family: monospace;
+            font-size: 0.82em;
+        }
+
+        /* --- Read History: separate app-level section --- */
+        .history-panel {
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #fafafa;
+        }
+        .history-panel h3 {
+            color: #7f8c8d;
+            font-size: 0.95em;
+            margin-bottom: 4px;
+        }
+        .history-note {
+            font-size: 0.78em;
+            color: #95a5a6;
+            margin-bottom: 10px;
+            font-style: italic;
+        }
+        #history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .history-empty {
+            font-size: 0.85em;
+            color: #aaa;
+            font-style: italic;
+        }
+        .history-entry {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: monospace;
+            font-size: 0.82em;
+            background: #f0f0f0;
+            border-radius: 4px;
+            padding: 5px 10px;
+            flex-wrap: wrap;
+        }
+        .history-index { color: #95a5a6; min-width: 24px; }
+        .history-fd {
+            background: #2c3e50;
+            color: #f39c12;
+            border-radius: 3px;
+            padding: 1px 6px;
+        }
+        .history-time { color: #aaa; }
+        .history-data { color: #27ae60; flex: 1; }
+        .history-bytes { color: #3498db; }
+    </style>
 </head>
 <body>
     <header>
@@ -18,21 +133,28 @@
             <h2>User Space</h2>
             <p class="subtitle">Where your application code runs.</p>
 
-            <!-- USER SPACE BUFFER -->
-            <div class="buffer-panel" id="buffer-panel">
-                <div class="buffer-header">
-                    <span class="buffer-title">📦 User Space Buffer</span>
-                    <button class="clear-btn" onclick="clearBuffer()">Clear</button>
-                </div>
-                <div class="buffer-meta" id="buffer-meta">No data yet. Call read() to populate buffer.</div>
-                <div class="buffer-content" id="buffer-content">
-                    <span class="buffer-empty">— empty —</span>
-                </div>
-                <div class="buffer-stats" id="buffer-stats"></div>
-            </div>
-            
             <div class="syscall-panels">
-                
+
+                <!-- BUFFER: single memory slot, gets overwritten -->
+                <div class="buffer-panel">
+                    <h3>🧠 User Space Buffer</h3>
+                    <div class="buffer-label">char buffer[100]  ← one fixed slot in memory</div>
+                    <div id="buffer-meta">No data yet. Call read() to populate buffer.</div>
+                    <div class="buffer-slot" id="buffer-slot">
+                        <span class="empty-label">— empty —</span>
+                    </div>
+                    <div id="buffer-stats"></div>
+                </div>
+
+                <!-- HISTORY: separate app-level log -->
+                <div class="history-panel">
+                    <h3>📋 App Read History</h3>
+                    <div class="history-note">This is the app explicitly saving each result — the OS does NOT do this automatically</div>
+                    <div id="history-list">
+                        <div class="history-empty">No history yet. Each read() will be logged here by the app.</div>
+                    </div>
+                </div>
+
                 <!-- OPEN Call -->
                 <div class="syscall-card" id="card-open">
                     <h3>open()</h3>
@@ -89,6 +211,7 @@
                     <button onclick="syscall_fork()">Call fork()</button>
                     <div class="result" id="res-fork"></div>
                 </div>
+
             </div>
         </div>
 
@@ -103,7 +226,7 @@
         <div class="space-panel kernel-space">
             <h2>Kernel Space</h2>
             <p class="subtitle">Where the Operating System executes.</p>
-            
+
             <div class="kernel-logs-container">
                 <h3>Kernel Logs</h3>
                 <div class="logs-window" id="kernel-logs">
