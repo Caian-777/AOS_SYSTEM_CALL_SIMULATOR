@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peterson's Algorithm Visualization</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <style>
+        .thread-badge {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen text-gray-800 font-sans p-6">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold text-center text-blue-600 mb-8">Peterson's Algorithm Visualization</h1>
+
+        <!-- Controls -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-8 flex items-center justify-center space-x-4">
+            <div class="flex items-center space-x-2">
+                <label for="executions" class="font-semibold text-gray-700">Total Executions:</label>
+                <input type="number" id="executions" value="5" min="1" class="border border-gray-300 rounded px-3 py-1 w-20 text-center focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <button id="startBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded shadow transition duration-200">
+                Start Simulation
+            </button>
+        </div>
+
+        <div id="statusMessage" class="text-center font-semibold text-lg text-green-600 mb-4 h-6"></div>
+
+        <!-- Panels -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+            <!-- Execution Counter -->
+            <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-indigo-500 flex flex-col items-center">
+                <h2 class="text-xl font-bold text-indigo-700 mb-4 flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                    Execution Counter
+                </h2>
+                <div class="text-5xl font-black text-indigo-600 my-auto" id="executionCounter">
+                    0
+                </div>
+                <div class="mt-4 text-sm text-gray-500">Total Executions completed</div>
+            </div>
+
+            <!-- Waiting Area -->
+            <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-yellow-500 flex flex-col items-center">
+                <h2 class="text-xl font-bold text-yellow-600 mb-4 flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Waiting Area
+                </h2>
+                <div id="waitingArea" class="flex flex-col space-y-3 w-full min-h-[120px] p-4 bg-gray-50 rounded border border-gray-200">
+                    <!-- Thread indicators will be injected here -->
+                </div>
+            </div>
+
+            <!-- Critical Section -->
+            <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-red-500 flex flex-col items-center">
+                <h2 class="text-xl font-bold text-red-600 mb-4 flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                    Critical Section
+                </h2>
+                <div id="criticalSection" class="flex flex-col justify-center items-center w-full min-h-[120px] p-4 bg-red-50 rounded border border-red-200">
+                     <!-- Only one thread should be here at a time -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Logs Panel -->
+        <div class="mt-8 bg-white p-4 rounded-lg shadow-md border border-gray-200">
+            <h3 class="font-bold text-gray-700 mb-2">Logs</h3>
+            <div id="logs" class="h-40 overflow-y-auto bg-gray-900 text-green-400 font-mono text-sm p-3 rounded">
+                <div>System initialized. Ready to start.</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const socket = io();
+
+        const executionCounterEl = document.getElementById('executionCounter');
+        const waitingAreaEl = document.getElementById('waitingArea');
+        const criticalSectionEl = document.getElementById('criticalSection');
+        const startBtn = document.getElementById('startBtn');
+        const executionsInput = document.getElementById('executions');
+        const statusMessage = document.getElementById('statusMessage');
+        const logsEl = document.getElementById('logs');
+
+        function addLog(message) {
+            const div = document.createElement('div');
+            div.textContent = `> ${message}`;
+            logsEl.appendChild(div);
+            logsEl.scrollTop = logsEl.scrollHeight;
+        }
+
+        // Create thread badges
+        function createThreadBadge(threadId) {
+            const div = document.createElement('div');
+            div.id = `thread-${threadId}`;
+            div.className = `thread-badge w-full py-2 px-4 rounded font-bold text-white text-center shadow ${threadId === 'T1' ? 'bg-blue-500' : 'bg-purple-500'}`;
+            div.textContent = threadId;
+            return div;
+        }
+
+        startBtn.addEventListener('click', () => {
+            const totalExecutions = parseInt(executionsInput.value, 10);
+            if (isNaN(totalExecutions) || totalExecutions < 1) {
+                alert("Please enter a valid number of executions (>= 1)");
+                return;
+            }
+
+            // Reset UI
+            executionCounterEl.textContent = '0';
+            waitingAreaEl.innerHTML = '';
+            criticalSectionEl.innerHTML = '';
+            statusMessage.textContent = 'Simulation running...';
+            logsEl.innerHTML = '<div>> Simulation started...</div>';
+            startBtn.disabled = true;
+            startBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            socket.emit('start_simulation', { total_executions: totalExecutions });
+        });
+
+        socket.on('execution_update', (data) => {
+            executionCounterEl.textContent = data.execution_num;
+            addLog(`Execution ${data.execution_num}`);
+        });
+
+        socket.on('thread_waiting', (data) => {
+            const threadId = data.thread_id;
+            let badge = document.getElementById(`thread-${threadId}`);
+            if (!badge) {
+                badge = createThreadBadge(threadId);
+            }
+            waitingAreaEl.appendChild(badge);
+            addLog(`${threadId} is waiting`);
+        });
+
+        socket.on('thread_enter_cs', (data) => {
+            const threadId = data.thread_id;
+            let badge = document.getElementById(`thread-${threadId}`);
+            if (!badge) {
+                badge = createThreadBadge(threadId);
+            }
+            criticalSectionEl.appendChild(badge);
+            addLog(`${threadId} Enters the CS`);
+        });
+
+        socket.on('thread_leave_cs', (data) => {
+            const threadId = data.thread_id;
+            const badge = document.getElementById(`thread-${threadId}`);
+            if (badge) {
+                badge.remove(); // Remove from CS
+            }
+            addLog(`${threadId} Leaves the CS`);
+        });
+
+        socket.on('simulation_complete', () => {
+            statusMessage.textContent = 'Simulation complete!';
+            addLog('Simulation complete!');
+            startBtn.disabled = false;
+            startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            waitingAreaEl.innerHTML = '';
+            criticalSectionEl.innerHTML = '';
+        });
+
+    </script>
+</body>
+</html>
